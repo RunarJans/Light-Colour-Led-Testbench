@@ -7,6 +7,7 @@ from framework.rgbsensor import RGBSensor
 from framework.neopixelled import NeoPixelLedModule
 from framework.rgbstatusmodule import RGBStatusModule
 from framework.veml7700module import VEML7700Module
+from framework.BH1750Module import BH1750Module
 from machine import Pin, I2C
 import time
 from configuration import Configuration
@@ -164,7 +165,26 @@ try:
             frequency = i2c_config['frequency']
             lightSensor = LightSensor(channels, scl_pin, sda_pin, bus, frequency).add_device(device).setup()   # TODO: pass configuration-object entirely
             device.register_peripheral(lightSensor)
-        
+        if (peripheral['type'] == BH1750Module.TYPE) and (peripheral['enabled'] == True):# BH1750 LIGHT SENSOR
+            print('Configuring BH1750 light sensor: ' + str(peripheral))
+            i2c_config = peripheral['i2c']
+            scl_pin = Pin(i2c_config['scl'])
+            sda_pin = Pin(i2c_config['sda'])
+
+            bus = i2c_config['bus']
+            frequency = i2c_config['frequency']
+            address = i2c_config.get('address', 0x23)
+
+            bh1750_module = BH1750Module(
+                channels,
+                scl_pin,
+                sda_pin,
+                bus,
+                frequency,
+                address
+            ).add_device(device).setup()
+
+            device.register_peripheral(bh1750_module)
         if (peripheral['type'] == RelayModule.TYPE) and (peripheral['enabled'] == True):
             print('Configuring relais module: ' + str(peripheral))
             relais_pins = peripheral['gpio_pin']

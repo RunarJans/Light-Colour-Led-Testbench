@@ -2,7 +2,7 @@ from machine import Pin, I2C
 import time
 
 # ==========================================
-# ESP32 + HW-395 + VEML7700
+# ESP32 HW-395 + VEML7700
 # Automatic gain control
 # ==========================================
 
@@ -30,7 +30,7 @@ RESOLUTION_TABLE = {
 # Kalibratie op basis van UT383 bij 1021 lux:
 # VEML = 1111 lux
 # UT383 = 1021 lux
-CALIBRATION_FACTOR = 1021 / 1111
+CALIBRATION_FACTOR = 1 # 1021 / 1111
 
 GAINS = [
     (2, 0.125, "1/8"),

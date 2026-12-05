@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEML6040 Kleurmeter</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1b2027; --rand: #2a313b; --tekst: #e8ecf1;
+    --zacht: #8b96a5; --accent: #4f8cff; --rood: #ff5d5d; --groen: #3ecf8e; --blauw: #4f8cff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--tekst);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; border-bottom: 1px solid var(--rand); flex-wrap: wrap; gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .verbinding { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--zacht); }
+  .stip { width: 10px; height: 10px; border-radius: 50%; background: var(--rood); }
+  .stip.aan { background: var(--groen); }
+
+  main {
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px;
+    padding: 20px 24px; max-width: 1300px; margin: 0 auto;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  .paneel { background: var(--panel); border: 1px solid var(--rand); border-radius: 14px; padding: 20px; }
+  .paneel h2 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--zacht); font-weight: 600; }
+
+  button {
+    font: inherit; font-size: 14px; padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--rand); background: #252b34; color: var(--tekst);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primair { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.stop { background: var(--rood); border-color: var(--rood); color: #fff; }
+
+  .knoppen { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* Kleurvak */
+  .kleurvak-wrap { display: flex; gap: 20px; align-items: stretch; flex-wrap: wrap; }
+  #kleurvak {
+    flex: 1 1 260px; min-height: 260px; border-radius: 12px; background: #000;
+    border: 1px solid var(--rand); transition: background-color .25s ease;
+    display: flex; align-items: flex-end; padding: 14px;
+  }
+  #kleurnaam {
+    background: rgba(0,0,0,.45); color: #fff; padding: 6px 12px; border-radius: 6px;
+    font-size: 15px; backdrop-filter: blur(4px);
+  }
+  .info { flex: 1 1 220px; display: flex; flex-direction: column; gap: 14px; }
+  .hexrij { display: flex; align-items: center; gap: 10px; }
+  #hex { font-family: Consolas, monospace; font-size: 38px; font-weight: 600; letter-spacing: .03em; }
+  .rgbtekst { font-family: Consolas, monospace; font-size: 16px; color: var(--zacht); }
+
+  .balk { display: grid; grid-template-columns: 22px 1fr 44px; align-items: center; gap: 10px; font-family: Consolas, monospace; font-size: 14px; }
+  .balk .spoor { height: 10px; background: #2a313b; border-radius: 5px; overflow: hidden; }
+  .balk .vul { height: 100%; width: 0; border-radius: 5px; transition: width .2s; }
+
+  .waarschuwing {
+    display: none; background: #3a2a12; border: 1px solid #7a5520; color: #ffc46b;
+    padding: 10px 14px; border-radius: 8px; font-size: 14px; margin-top: 14px;
+  }
+  .waarschuwing.zichtbaar { display: block; }
+
+  /* Ruwe waarden */
+  .raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tegel { background: #151a20; border: 1px solid var(--rand); border-radius: 10px; padding: 10px 12px; }
+  .tegel .lbl { font-size: 12px; color: var(--zacht); }
+  .tegel .wrd { font-family: Consolas, monospace; font-size: 20px; margin-top: 2px; }
+
+  /* Instellingen */
+  .instel { display: flex; flex-direction: column; gap: 14px; }
+  .rij { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  select { font: inherit; background: #252b34; color: var(--tekst); border: 1px solid var(--rand); border-radius: 8px; padding: 7px 10px; }
+  .schakel { position: relative; width: 46px; height: 26px; }
+  .schakel input { opacity: 0; width: 0; height: 0; }
+  .schakel span { position: absolute; inset: 0; background: #39414d; border-radius: 13px; cursor: pointer; transition: .2s; }
+  .schakel span::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .schakel input:checked + span { background: var(--accent); }
+  .schakel input:checked + span::before { transform: translateX(20px); }
+  #aftellen { font-size: 48px; font-weight: 700; text-align: center; color: var(--accent); display: none; }
+
+  /* Geschiedenis */
+  #geschiedenis { display: flex; flex-wrap: wrap; gap: 6px; }
+  .staal {
+    width: 54px; height: 54px; border-radius: 8px; border: 1px solid var(--rand); cursor: pointer;
+    display: flex; align-items: flex-end; justify-content: center; font-size: 9px; font-family: Consolas, monospace;
+    padding-bottom: 3px; color: #fff; text-shadow: 0 0 3px #000;
+  }
+
+  #log {
+    height: 170px; overflow-y: auto; background: #0c0f13; border: 1px solid var(--rand); border-radius: 8px;
+    padding: 10px; font-family: Consolas, monospace; font-size: 12px; color: var(--zacht); white-space: pre-wrap;
+  }
+  .breed { grid-column: 1 / -1; }
+  #scherm {
+    display: none; position: fixed; inset: 0; z-index: 999; background: #fff;
+    align-items: flex-start; justify-content: flex-start; cursor: none;
+  }
+  #schermTekst {
+    margin: 12px; padding: 6px 10px; border-radius: 6px; font-size: 14px;
+    background: rgba(0,0,0,.6); color: #fff;
+  }
+  .klein { font-size: 12px; color: var(--zacht); }
+  .melding-fout { color: var(--rood); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌈 VEML6040 Kleurmeter</h1>
+  <div class="verbinding">
+    <div class="stip" id="stip"></div>
+    <span id="verbStatus">Niet verbonden</span>
+    <button id="btnVerbind" class="primair">Verbinden met ESP32</button>
+  </div>
+</header>
+
+<main>
+  <!-- Live kleur -->
+  <section class="paneel">
+    <h2>Live kleur</h2>
+    <div class="kleurvak-wrap">
+      <div id="kleurvak"><span id="kleurnaam">—</span></div>
+      <div class="info">
+        <div class="hexrij">
+          <span id="hex">#000000</span>
+          <button id="btnKopieer" title="Kopieer kleurcode">📋</button>
+        </div>
+        <div class="rgbtekst" id="rgbTekst">rgb(0, 0, 0)</div>
+        <div class="balk"><span style="color:var(--rood)">R</span><div class="spoor"><div class="vul" id="balkR" style="background:var(--rood)"></div></div><span id="valR">0</span></div>
+        <div class="balk"><span style="color:var(--groen)">G</span><div class="spoor"><div class="vul" id="balkG" style="background:var(--groen)"></div></div><span id="valG">0</span></div>
+        <div class="balk"><span style="color:var(--blauw)">B</span><div class="spoor"><div class="vul" id="balkB" style="background:var(--blauw)"></div></div><span id="valB">0</span></div>
+        <div class="knoppen">
+          <button id="btnStart" class="primair" disabled>▶ Start</button>
+          <button id="btnStop" class="stop" disabled>■ Stop</button>
+          <button id="btnBewaar" disabled>📌 Kleur bewaren</button>
+          <button id="btnHerstart" disabled>↻ Herstart ESP32</button>
+        </div>
+      </div>
+    </div>
+    <div class="waarschuwing" id="wSat">⚠ Sensor verzadigd: kies een kortere integratietijd.</div>
+    <div class="waarschuwing" id="wKal">⚠ Nog niet gekalibreerd: de kleuren zijn niet betrouwbaar. Klik op <b>Witkalibratie</b>.</div>
+  </section>
+
+  <!-- Instellingen -->
+  <section class="paneel">
+    <h2>Instellingen</h2>
+    <div class="instel">
+      <div class="rij">
+        <span>Integratietijd</span>
+        <select id="selGain" disabled>
+          <option value="40">40 ms (fel licht)</option>
+          <option value="80">80 ms</option>
+          <option value="160" selected>160 ms</option>
+          <option value="320">320 ms</option>
+          <option value="640">640 ms</option>
+          <option value="1280">1280 ms (weinig licht)</option>
+        </select>
+      </div>
+      <div class="rij">
+        <span>Kalibratie</span>
+        <button id="btnKal" disabled>⚪ Witkalibratie</button>
+      </div>
+      <div class="rij">
+        <span>Monitormodus<br><span class="klein" id="monStatus">Niet gekalibreerd</span></span>
+        <label class="schakel"><input type="checkbox" id="chkMonitor" disabled><span></span></label>
+      </div>
+      <div class="rij">
+        <span class="klein">Kleurt je scherm wit, rood, groen, blauw en zwart en meet elke kleur. Houd de sensor tegen het scherm.</span>
+        <button id="btnMonKal" disabled>🖥 Monitor kalibreren</button>
+      </div>
+      <div id="aftellen"></div>
+    </div>
+
+    <h2 style="margin-top:22px">Ruwe waarden</h2>
+    <div class="raster">
+      <div class="tegel"><div class="lbl">Wit (W)</div><div class="wrd" id="rawC">–</div></div>
+      <div class="tegel"><div class="lbl">Rood</div><div class="wrd" id="rawR">–</div></div>
+      <div class="tegel"><div class="lbl">Groen</div><div class="wrd" id="rawG">–</div></div>
+      <div class="tegel"><div class="lbl">Blauw</div><div class="wrd" id="rawB">–</div></div>
+      <div class="tegel"><div class="lbl">Lux</div><div class="wrd" id="lux">–</div></div>
+      <div class="tegel"><div class="lbl">CCT</div><div class="wrd" id="cct">–</div></div>
+    </div>
+  </section>
+
+  <!-- Bewaarde kleuren -->
+  <section class="paneel breed">
+    <h2>Bewaarde kleuren <span style="text-transform:none;letter-spacing:0">(klik op een staal om de code te kopiëren)</span></h2>
+    <div id="geschiedenis"><span style="color:var(--zacht);font-size:14px">Nog geen kleuren bewaard.</span></div>
+  </section>
+
+  <!-- Log -->
+  <section class="paneel breed">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<div id="scherm"><span id="schermTekst"></span></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let poort = null, lezer = null, schrijver = null, verbonden = false;
+let laatste = null;
+let geldigeData = false;
+let huidigeGain = 4;
+let monKal = null;          // {M, k, s, gain}
+let monVerzamel = null;     // array met ruwe metingen tijdens monitor-kalibratie
+let monSat = false;
+try { monKal = JSON.parse(localStorage.getItem("vemlMonitorKal")); } catch { monKal = null; }
+
+function log(tekst, fout = false) {
+  const t = new Date().toLocaleTimeString();
+  const regel = document.createElement("div");
+  regel.textContent = `[${t}] ${tekst}`;
+  if (fout) regel.className = "melding-fout";
+  $("log").appendChild(regel);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+function knoppenActief(aan) {
+  ["btnStart", "btnStop", "btnBewaar", "btnHerstart", "btnMonKal", "chkMonitor", "btnKal", "selGain"].forEach(id => $(id).disabled = !aan);
+}
+
+// ---------- Verbinden ----------
+async function verbind() {
+  if (!("serial" in navigator)) {
+    alert("Web Serial wordt niet ondersteund. Open dit bestand in Google Chrome of Microsoft Edge.");
+    return;
+  }
+  if (verbonden) { await verbreek(); return; }
+  try {
+    poort = await navigator.serial.requestPort();
+    await poort.open({ baudRate: 115200 });
+
+    // Reset- en BOOT-lijnen loslaten zodat de ESP32 normaal draait
+    await poort.setSignals({ dataTerminalReady: false, requestToSend: false });
+
+    const enc = new TextEncoderStream();
+    enc.readable.pipeTo(poort.writable);
+    schrijver = enc.writable.getWriter();
+
+    verbonden = true;
+    $("stip").classList.add("aan");
+    $("verbStatus").textContent = "Verbonden";
+    $("btnVerbind").textContent = "Verbinding verbreken";
+    $("btnVerbind").classList.remove("primair");
+    knoppenActief(true);
+    leesLus();
+    await herstart();
+  } catch (e) {
+    log("Verbinden mislukt: " + e.message + " (staat Thonny nog verbonden met de poort?)", true);
+  }
+}
+
+async function verbreek() {
+  try { await stuur("STOP"); } catch {}
+  verbonden = false;
+  try { if (lezer) await lezer.cancel(); } catch {}
+  try { if (schrijver) { await schrijver.close(); } } catch {}
+  await new Promise(r => setTimeout(r, 200));
+  try { await poort.close(); } catch {}
+  $("stip").classList.remove("aan");
+  $("verbStatus").textContent = "Niet verbonden";
+  $("btnVerbind").textContent = "Verbinden met ESP32";
+  $("btnVerbind").classList.add("primair");
+  knoppenActief(false);
+  log("Verbinding verbroken");
+}
+
+// Ctrl+C stopt een lopend programma, Ctrl+D doet een soft reboot -> main.py start opnieuw.
+// Werkt altijd, ook als de ESP32 nog in de REPL (>>>) staat na Thonny.
+async function herstart() {
+  if (!schrijver) return;
+  log("ESP32 herstarten (main.py opnieuw starten)…");
+  geldigeData = false;
+  await new Promise(r => setTimeout(r, 300));
+  await schrijver.write("\x03\x03");
+  await new Promise(r => setTimeout(r, 300));
+  await schrijver.write("\x04");
+  setTimeout(() => {
+    if (verbonden && !geldigeData)
+      log("Geen antwoord van main.py. Staat de NIEUWE main.py op de ESP32? (Thonny: Upload to /)", true);
+  }, 8000);
+}
+
+async function stuur(cmd) {
+  if (!schrijver) return;
+  await schrijver.write(cmd + "\r\n");
+  log("→ " + cmd);
+}
+
+async function leesLus() {
+  const dec = new TextDecoderStream();
+  const klaar = poort.readable.pipeTo(dec.writable).catch(() => {});
+  lezer = dec.readable.getReader();
+  let buffer = "";
+  try {
+    while (verbonden) {
+      const { value, done } = await lezer.read();
+      if (done) break;
+      buffer += value;
+      let i;
+      while ((i = buffer.indexOf("\n")) >= 0) {
+        const regel = buffer.slice(0, i).trim();
+        buffer = buffer.slice(i + 1);
+        if (regel) verwerk(regel);
+      }
+    }
+  } catch (e) {
+    if (verbonden) log("Leesfout: " + e.message, true);
+  } finally {
+    lezer.releaseLock();
+    await klaar;
+  }
+}
+
+// ---------- Berichten van de ESP32 ----------
+function verwerk(regel) {
+  if (!regel.startsWith("{")) { log(regel); return; }
+  let d;
+  try { d = JSON.parse(regel); } catch { log(regel); return; }
+  geldigeData = true;
+
+  if (d.t === "data") toonData(d);
+  else if (d.t === "msg") log("ESP32: " + d.tekst);
+  else if (d.t === "kal") {
+    $("aftellen").style.display = "block";
+    $("aftellen").textContent = "Wit papier… " + d.aftellen;
+    if (d.aftellen === 1) setTimeout(() => $("aftellen").style.display = "none", 1500);
+  }
+  else if (d.t === "status") {
+    $("selGain").value = String(d.it);
+    huidigeGain = d.it;
+    toonMonStatus();
+    $("wKal").classList.toggle("zichtbaar", !d.gekalibreerd);
+    $("btnStart").disabled = d.loopt;
+    $("btnStop").disabled = !d.loopt;
+  }
+}
+
+function toonData(d) {
+  if (monVerzamel) { monVerzamel.push(d.raw); if (d.sat) monSat = true; }
+  if ($("chkMonitor").checked && monKal && monKal.gain === huidigeGain) {
+    const rgb = monitorRGB(d.raw);
+    d = Object.assign({}, d, {
+      rgb, hex: "#" + rgb.map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase(),
+      naam: kleurnaam(...rgb)
+    });
+  }
+  laatste = d;
+  const [R, G, B] = d.rgb;
+  $("kleurvak").style.backgroundColor = d.hex;
+  $("hex").textContent = d.hex;
+  $("rgbTekst").textContent = `rgb(${R}, ${G}, ${B})`;
+  $("kleurnaam").textContent = d.naam;
+  [["R", R], ["G", G], ["B", B]].forEach(([k, v]) => {
+    $("balk" + k).style.width = (v / 255 * 100) + "%";
+    $("val" + k).textContent = v;
+  });
+  const [c, r, g, b] = d.raw;
+  $("rawC").textContent = c; $("rawR").textContent = r;
+  $("rawG").textContent = g; $("rawB").textContent = b;
+  $("lux").textContent = d.lux ?? "–";
+  $("cct").textContent = d.cct ? d.cct + " K" : "–";
+  $("wSat").classList.toggle("zichtbaar", d.sat);
+}
+
+// ---------- Bewaren & kopiëren ----------
+function kopieer(tekst) {
+  navigator.clipboard.writeText(tekst).then(() => log("Gekopieerd: " + tekst));
+}
+
+function bewaar() {
+  if (!laatste) return;
+  const g = $("geschiedenis");
+  if (!g.querySelector(".staal")) g.innerHTML = "";
+  const s = document.createElement("div");
+  s.className = "staal";
+  s.style.background = laatste.hex;
+  s.textContent = laatste.hex;
+  s.title = `${laatste.naam} - ${laatste.hex} - rgb(${laatste.rgb.join(", ")})`;
+  s.onclick = () => kopieer(laatste ? s.textContent : "");
+  g.prepend(s);
+}
+
+// ---------- Monitormodus ----------
+const wacht = ms => new Promise(r => setTimeout(r, ms));
+
+function srgb(x) {
+  x = Math.min(1, Math.max(0, x));
+  const y = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+  return Math.round(y * 255);
+}
+
+function inverse3(m) {
+  const [a, b, c] = m[0], [d, e, f] = m[1], [g, h, i] = m[2];
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  if (Math.abs(det) < 1e-9) return null;
+  return [
+    [A / det, -(b * i - c * h) / det, (b * f - c * e) / det],
+    [B / det, (a * i - c * g) / det, -(a * f - c * d) / det],
+    [C / det, -(a * h - b * g) / det, (a * e - b * d) / det],
+  ];
+}
+
+const maal = (M, v) => M.map(rij => rij[0] * v[0] + rij[1] * v[1] + rij[2] * v[2]);
+
+function monitorRGB(raw) {
+  const v = [raw[1] - monKal.k[0], raw[2] - monKal.k[1], raw[3] - monKal.k[2]];
+  const lin = maal(monKal.M, v).map((x, i) => x * monKal.s[i]);
+  return lin.map(srgb);
+}
+
+function kleurnaam(R, G, B) {
+  const mx = Math.max(R, G, B), mn = Math.min(R, G, B), v = mx / 255;
+  const s = mx === 0 ? 0 : (mx - mn) / mx;
+  if (v < 0.12) return "zwart";
+  if (s < 0.18) return v > 0.85 ? "wit" : (v > 0.5 ? "lichtgrijs" : "grijs");
+  const d = mx - mn;
+  let h = mx === R ? 60 * (((G - B) / d + 6) % 6) : mx === G ? 60 * ((B - R) / d + 2) : 60 * ((R - G) / d + 4);
+  let naam;
+  if (h < 15 || h >= 345) naam = "rood";
+  else if (h < 40) naam = v > 0.5 ? "oranje" : "bruin";
+  else if (h < 70) naam = "geel";
+  else if (h < 160) naam = "groen";
+  else if (h < 200) naam = "cyaan";
+  else if (h < 255) naam = "blauw";
+  else if (h < 290) naam = "paars";
+  else naam = "roze/magenta";
+  if (v < 0.4 && naam !== "bruin") naam = "donker" + naam;
+  else if (v > 0.85 && s < 0.5) naam = "licht" + naam;
+  return naam;
+}
+
+function toonMonStatus() {
+  let t = "Niet gekalibreerd";
+  if (monKal) t = monKal.gain === huidigeGain ? "Gekalibreerd (" + monKal.gain + " ms)"
+                                             : "Kalibratie hoort bij " + monKal.gain + " ms - kalibreer opnieuw";
+  $("monStatus").textContent = t;
+}
+
+async function monitorKalibratie() {
+  const ov = $("scherm"), txt = $("schermTekst");
+  await stuur("START");
+  ov.style.display = "flex";
+  try { await ov.requestFullscreen(); } catch {}
+
+  ov.style.background = "#FFFFFF";
+  for (let i = 5; i > 0; i--) {
+    txt.textContent = "Houd de sensor tegen het scherm (midden)… start over " + i + " s";
+    await wacht(1000);
+  }
+
+  const stappen = [["wit", "#FFFFFF"], ["rood", "#FF0000"], ["groen", "#00FF00"], ["blauw", "#0000FF"], ["zwart", "#000000"]];
+  const meting = {};
+  let fout = null;
+  for (const [naam, kleur] of stappen) {
+    ov.style.background = kleur;
+    txt.textContent = "Meten: " + naam + " - sensor niet bewegen";
+    await wacht(1200 + 2 * huidigeGain);   // scherm en sensor laten stabiliseren
+    monVerzamel = []; monSat = false;
+    await wacht(Math.max(1600, 4 * huidigeGain));
+    const reeks = monVerzamel; monVerzamel = null;
+    if (monSat) { fout = "Sensor verzadigd bij " + naam + ": kies een kortere integratietijd."; break; }
+    if (reeks.length < 2) { fout = "Geen metingen ontvangen - draait de meting?"; break; }
+    meting[naam] = [1, 2, 3].map(i => reeks.reduce((t, r) => t + r[i], 0) / reeks.length);
+    meting[naam + "_c"] = reeks.reduce((t, r) => t + r[0], 0) / reeks.length;
+  }
+
+  try { if (document.fullscreenElement) await document.exitFullscreen(); } catch {}
+  ov.style.display = "none";
+
+  if (!fout && Math.min(...meting.wit) < 100) fout = "Te weinig licht van het scherm: kies een langere integratietijd.";
+  if (fout) { log(fout, true); return; }
+
+  const k = meting.zwart;
+  const kol = ["rood", "groen", "blauw"].map(n => meting[n].map((x, i) => x - k[i]));
+  const A = [0, 1, 2].map(i => [kol[0][i], kol[1][i], kol[2][i]]);
+  const M = inverse3(A);
+  if (!M) { log("Kalibratie mislukt (metingen te gelijk). Probeer opnieuw.", true); return; }
+  const w = maal(M, meting.wit.map((x, i) => x - k[i]));
+  if (w.some(x => x <= 0)) { log("Kalibratie mislukt (wit klopt niet). Probeer opnieuw.", true); return; }
+
+  monKal = { M, k, s: w.map(x => 1 / x), gain: huidigeGain };
+  try { localStorage.setItem("vemlMonitorKal", JSON.stringify(monKal)); } catch {}
+  $("chkMonitor").checked = true;
+  toonMonStatus();
+  log("Monitorkalibratie klaar - monitormodus staat aan");
+}
+
+// ---------- Knoppen ----------
+$("btnVerbind").onclick = verbind;
+$("btnStart").onclick = () => stuur("START");
+$("btnStop").onclick = () => stuur("STOP");
+$("btnKal").onclick = () => stuur("KAL");
+$("btnBewaar").onclick = bewaar;
+$("btnHerstart").onclick = herstart;
+$("btnMonKal").onclick = monitorKalibratie;
+$("chkMonitor").onchange = e => {
+  if (e.target.checked) {
+    if (!monKal) log("Nog geen monitorkalibratie - klik op 'Monitor kalibreren'", true);
+  }
+};
+toonMonStatus();
+$("btnKopieer").onclick = () => kopieer($("hex").textContent);
+$("selGain").onchange = e => stuur("IT " + e.target.value);
+
+if (!("serial" in navigator)) {
+  log("Deze browser ondersteunt geen Web Serial. Gebruik Chrome of Edge.", true);
+  $("btnVerbind").disabled = true;
+}
+</script>
+</body>
+</html>

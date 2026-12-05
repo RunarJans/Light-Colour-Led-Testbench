@@ -1,7 +1,7 @@
 class Configuration:
     DEFAULT_CHANNEL = 0
     DEFAULT_SSID = 'IoT' #'BrightLinQ'
-    DEFAULT_SSID_PASSWORD = 'InternetOfThings' #'brightlinq'
+    DEFAULT_SSID_PASSWORD = 'VUL_WIFI_WACHTWOORD_IN'  # niet op GitHub zetten #'brightlinq'
 
     DEFAULT_MQTT_SERVER = '192.168.3.107' # 'brightlinq.local'
     DEFAULT_MQTT_USERNAME = ''

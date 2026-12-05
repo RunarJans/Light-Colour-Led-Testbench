@@ -175,6 +175,7 @@ De code en de uitleg met codevoorbeelden staan in de README van elke map:
 | Document | Door | Inhoud |
 |---|---|---|
 | [Tutorial_Brightsense_Brightlinq.md](documentatie/Tutorial_Brightsense_Brightlinq.md) | Milan | Hoe het framework in elkaar zit: de BrightLinq-server met zijn REST API en de Brightsense-client op de ESP32, en welke bestanden wij moeten aanpassen. |
+| [Sensordata_naar_Brightsense.md](documentatie/Sensordata_naar_Brightsense.md) | Runar | Welke data elke sensor levert, het MQTT-berichtformaat van Brightsense en hoe je een module maakt met onze drivers. |
 | [Communicatietest.md](documentatie/Communicatietest.md) | Runar | Test met een nepsensor op de ESP32 en een laptop-server: stappenplan, code en foutoplossing. |
 | [BOM_Hue_RGB_lamptester9.xlsx](documentatie/BOM_Hue_RGB_lamptester9.xlsx) | Runar, Milan | Kostenanalyse: onderdelen, bestelreferenties, prijzen, verzending, alternatieven en compatibiliteit. |
 | [Applicatienote kleurenspectrum](documentatie/AN_2627_PRE_KleurenspectrumLicht.pdf) | Milan | Kleur en kleurtemperatuur van licht |

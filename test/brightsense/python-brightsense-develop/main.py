@@ -6,8 +6,13 @@ from framework.mqttmethods import MQTTMethods
 from framework.rgbsensor import RGBSensor
 from framework.neopixelled import NeoPixelLedModule
 from framework.rgbstatusmodule import RGBStatusModule
-from framework.veml7700module import VEML7700Module
-from framework.BH1750Module import BH1750Module
+
+# Sensors
+from framework.veml7700Sensor import VEML7700Sensor
+from framework.BH1750Sensor import BH1750Sensor # lux
+from framework.AS7341Sensor import AS7341Sensor # multi-spectral sensor
+from framework.TCS34725Sensor import TCS34725Sensor
+
 from machine import Pin, I2C
 import time
 from configuration import Configuration
@@ -137,7 +142,7 @@ try:
     for peripheral in peripherals:
         channels: list[int] = peripheral['channels']
         _known_channels.extend(channels)    # add channel to the known channels
-        if (peripheral['type'] == VEML7700Module.TYPE) and (peripheral['enabled'] == True):
+        if (peripheral['type'] == VEML7700Sensor.TYPE) and (peripheral['enabled'] == True):
             print('Configuring VEML7700 light sensor: ' + str(peripheral))
             i2c_config = peripheral['i2c']
             scl_pin = Pin(i2c_config['scl'])
@@ -146,7 +151,7 @@ try:
             frequency = i2c_config['frequency']
             address = i2c_config.get('address', 0x10)
 
-            veml7700_module = VEML7700Module(
+            veml7700_module = VEML7700Sensor(
                 channels,
                 scl_pin,
                 sda_pin,
@@ -165,7 +170,7 @@ try:
             frequency = i2c_config['frequency']
             lightSensor = LightSensor(channels, scl_pin, sda_pin, bus, frequency).add_device(device).setup()   # TODO: pass configuration-object entirely
             device.register_peripheral(lightSensor)
-        if (peripheral['type'] == BH1750Module.TYPE) and (peripheral['enabled'] == True):# BH1750 LIGHT SENSOR
+        if (peripheral['type'] == BH1750Sensor.TYPE) and (peripheral['enabled'] == True):# BH1750 LIGHT SENSOR
             print('Configuring BH1750 light sensor: ' + str(peripheral))
             i2c_config = peripheral['i2c']
             scl_pin = Pin(i2c_config['scl'])
@@ -175,7 +180,7 @@ try:
             frequency = i2c_config['frequency']
             address = i2c_config.get('address', 0x23)
 
-            bh1750_module = BH1750Module(
+            bh1750_module = BH1750Sensor(
                 channels,
                 scl_pin,
                 sda_pin,
@@ -185,6 +190,62 @@ try:
             ).add_device(device).setup()
 
             device.register_peripheral(bh1750_module)
+        if (peripheral['type'] == AS7341Sensor.TYPE) and (peripheral['enabled'] == True):
+
+            print('Configuring AS7341 spectral sensor: ' + str(peripheral))
+
+            i2c_config = peripheral['i2c']
+            settings = peripheral.get('settings', {})
+
+            scl_pin = Pin(i2c_config['scl'])
+            sda_pin = Pin(i2c_config['sda'])
+
+            bus = i2c_config['bus']
+            frequency = i2c_config['frequency']
+            address = i2c_config.get('address', 0x39)
+
+            as7341_module = AS7341Sensor(
+                channels,
+                scl_pin,
+                sda_pin,
+                bus,
+                frequency,
+                address,
+                settings.get('atime', 29),
+                settings.get('astep', 599),
+                settings.get('gain_index', 7),
+                settings.get('led_ma', 0)
+            ).add_device(device).setup()
+
+            device.register_peripheral(as7341_module)
+        if (peripheral['type'] == TCS34725Sensor.TYPE) and (peripheral['enabled'] == True):
+
+            print('Configuring TCS34725 color sensor: ' + str(peripheral))
+
+            i2c_config = peripheral['i2c']
+            settings = peripheral.get('settings', {})
+
+            scl_pin = Pin(i2c_config['scl'])
+            sda_pin = Pin(i2c_config['sda'])
+
+            bus = i2c_config['bus']
+            frequency = i2c_config['frequency']
+            address = i2c_config.get('address', 0x29)
+
+            tcs34725_module = TCS34725Sensor(
+                channels,
+                scl_pin,
+                sda_pin,
+                bus,
+                frequency,
+                address,
+                settings.get('integration_ms', 154),
+                settings.get('gain', 4)
+            ).add_device(device).setup()
+
+            device.register_peripheral(tcs34725_module)
+
+
         if (peripheral['type'] == RelayModule.TYPE) and (peripheral['enabled'] == True):
             print('Configuring relais module: ' + str(peripheral))
             relais_pins = peripheral['gpio_pin']

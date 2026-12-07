@@ -1,7 +1,7 @@
 class Configuration:
     DEFAULT_CHANNEL = 0
     DEFAULT_SSID = 'IoT' #'BrightLinQ'
-    DEFAULT_SSID_PASSWORD = 'VUL_WIFI_WACHTWOORD_IN'  # niet op GitHub zetten #'brightlinq'
+    DEFAULT_SSID_PASSWORD = 'YO'  # niet op GitHub zetten #'brightlinq'
 
     DEFAULT_MQTT_SERVER = '192.168.3.107' # 'brightlinq.local'
     DEFAULT_MQTT_USERNAME = ''
@@ -9,13 +9,16 @@ class Configuration:
 
     BOARD_CONTROL_RGB_3 = 'CONTROL_RGB_3'
     BOARD_NO_IO = 'NO_IO_1'
-    BOARD_SENSE_VEML7700_1 = 'SENSE_VEML7700_1'
-    BOARD_SENSE_BH1750_1 = 'SENSE_BH1750_1'
+    
+    BOARD_SENSE_VEML7700_1 = 'SENSE_VEML7700_1' # ambient light (lux)
+    BOARD_SENSE_BH1750_1 = 'SENSE_BH1750_1' # lichtintensiteit (lux)
+    BOARD_SENSE_AS7341_1 = 'SENSE_AS7341_1' # multi-spectral sensor (rgb)
+    BOARD_SENSE_TCS34725_1 = 'SENSE_TCS34725_1'# RGB (rgb)
 
     BOARD_PROTOTYPE_SETUP_1 = 'FRANKEN_STEIN_1'
 
     # SELECT ON WHICH TYPE OF BOARD THE SOFTWARE IS USED
-    BOARD_TYPE = BOARD_SENSE_BH1750_1
+    BOARD_TYPE = BOARD_SENSE_AS7341_1
 
     FRAMEWORK_VERSION = '0.0.1-beta'
 
@@ -70,7 +73,7 @@ class Configuration:
             },
             'peripherals': [
                 {
-                    'type': 'VEML7700Module',
+                    'type': 'VEML7700Sensor',
                     'enabled': True,
                     'channels': [0],
                     'i2c': {
@@ -110,7 +113,7 @@ class Configuration:
 
             'peripherals': [
                 {
-                    'type': 'BH1750Module',
+                    'type': 'BH1750Sensor',
                     'enabled': True,
                     'channels': [0],
 
@@ -128,6 +131,94 @@ class Configuration:
                 },
             ],
         }
+        self._sense_as7341_1 = {
+            'name': 'AS7341 Spectral Sensor',
+            'type': self.BOARD_SENSE_AS7341_1,
+
+            'wlan': {
+                'ssid': self.DEFAULT_SSID,
+                'password': self.DEFAULT_SSID_PASSWORD
+            },
+
+            'mqtt': {
+                'server': self.DEFAULT_MQTT_SERVER,
+                'username': self.DEFAULT_MQTT_USERNAME,
+                'password': self.DEFAULT_MQTT_PASSWORD
+            },
+
+            'rgb_status_leds': {
+                'enabled': True,
+                'gpio_status_pin': 14,
+                'gpio_error_pin': 15,
+            },
+
+            'peripherals': [
+                {
+                    'type': 'AS7341Sensor',
+                    'enabled': True,
+                    'channels': [0],
+
+                    'i2c': {
+                        'sda': 21,
+                        'scl': 22,
+                        'frequency': 100000,
+                        'bus': 0,
+                        'address': 0x39
+                    },
+
+                    'settings': {
+                        'atime': 29,
+                        'astep': 599,
+                        'gain_index': 7,
+                        'led_ma': 0
+                    }
+                },
+            ],
+        }
+        self._sense_tcs34725_1 = {
+            'name': 'TCS34725 Color Sensor',
+            'type': self.BOARD_SENSE_TCS34725_1,
+
+            'wlan': {
+                'ssid': self.DEFAULT_SSID,
+                'password': self.DEFAULT_SSID_PASSWORD
+            },
+
+            'mqtt': {
+                'server': self.DEFAULT_MQTT_SERVER,
+                'username': self.DEFAULT_MQTT_USERNAME,
+                'password': self.DEFAULT_MQTT_PASSWORD
+            },
+
+            'rgb_status_leds': {
+                'enabled': True,
+                'gpio_status_pin': 14,
+                'gpio_error_pin': 15,
+            },
+
+            'peripherals': [
+                {
+                    'type': 'TCS34725Sensor',
+                    'enabled': True,
+                    'channels': [0],
+
+                    'i2c': {
+                        'sda': 21,
+                        'scl': 22,
+                        'frequency': 100000,
+                        'bus': 0,
+                        'address': 0x29
+                    },
+
+                    'settings': {
+                        'integration_ms': 154,
+                        'gain': 4
+                    }
+                },
+            ],
+        }
+
+
 
     def getConfiguration(self):
         print('Using configuration for ' + self.BOARD_TYPE + ' board')
@@ -137,6 +228,10 @@ class Configuration:
             return self._sense_veml7700_1
         elif self.BOARD_TYPE == self.BOARD_SENSE_BH1750_1:
             return self._sense_bh1750_1
+        elif self.BOARD_TYPE == self.BOARD_SENSE_AS7341_1:
+            return self._sense_as7341_1
+        elif self.BOARD_TYPE == self.BOARD_SENSE_TCS34725_1:
+            return self._sense_tcs34725_1
         else:
             print('Unknown board type: ' + self.BOARD_TYPE)
             raise Exception('Unknown board type: ' + self.BOARD_TYPE)

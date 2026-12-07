@@ -6,8 +6,8 @@ from framework.mqttmethods import MQTTMethods
 from configuration import Configuration
 
 
-class BH1750Module:
-    TYPE = "BH1750Module"
+class BH1750Sensor:
+    TYPE = "BH1750Sensor"
 
     DEFAULT_POLLING_INTERVAL = 5
     DEFAULT_POLLING_ENABLED = False

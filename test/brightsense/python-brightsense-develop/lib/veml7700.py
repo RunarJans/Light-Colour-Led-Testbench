@@ -113,7 +113,6 @@ power_save_mode= bytearray([0x00, 0x00]) # clear values
 
 
 class VEML7700:
-
     def __init__(self,
                  address=addr,
                  i2c=None,

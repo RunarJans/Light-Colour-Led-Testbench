@@ -7,7 +7,7 @@ import sys
 import time
 import json
 import select
-from VEML7777 import VEML7700
+from veml7700 import VEML7700
 
 SENSOR_ADDR = 0x10
 PIN_OPTIES = [(21, 22), (22, 21)]   # (sda, scl)

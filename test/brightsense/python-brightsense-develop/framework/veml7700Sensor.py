@@ -5,8 +5,8 @@ import ujson
 from framework.mqttmethods import MQTTMethods
 from configuration import Configuration
 
-class VEML7700Module:
-    TYPE = "VEML7700Module"
+class VEML7700Sensor:
+    TYPE = "VEML7700Sensor"
 
     DEFAULT_POLLING_INTERVAL = 5
     DEFAULT_POLLING_ENABLED = False

@@ -1,4 +1,4 @@
-# veml7777.py - MicroPython driver voor de VEML7700 lichtsensor (lux), I2C-adres 0x10
+# veml7700.py - MicroPython driver voor de VEML7700 lichtsensor (lux), I2C-adres 0x10
 import time
 
 
@@ -27,7 +27,7 @@ class VEML7700:
         self._write16(self._PSM, 0x0000)                   # power saving uit
         self.gain = gain
         self.it = integration_ms
-        self.configure(gain, integration_ms)
+        self.configure(gain, integration_ms, wacht=False)
 
     # ---------- lage-niveau I2C (16-bit registers, little-endian) ----------
     def _write16(self, reg, waarde):
@@ -38,8 +38,10 @@ class VEML7700:
         return d[0] | (d[1] << 8)
 
     # ---------- instellingen ----------
-    def configure(self, gain, integration_ms):
-        """gain: 0.125, 0.25, 1 of 2 - integratietijd: 25, 50, 100, 200, 400 of 800 ms."""
+    def configure(self, gain, integration_ms, wacht=True):
+        """gain: 0.125, 0.25, 1 of 2 - integratietijd: 25, 50, 100, 200, 400 of 800 ms.
+        wacht=False: niet blokkeren; de aanroeper moet zelf 2x de integratietijd wachten
+        voor de eerste geldige meting."""
         if gain not in self._GAIN_BITS:
             raise ValueError("gain moet 0.125, 0.25, 1 of 2 zijn")
         if integration_ms not in self._IT_BITS:
@@ -48,6 +50,8 @@ class VEML7700:
         self._write16(self._CONF, conf)
         self.gain = gain
         self.it = integration_ms
+        if not wacht:
+            return
         # eerste meting met de nieuwe instelling laten afronden en weggooien
         time.sleep_ms(integration_ms + 20)
         self.read_raw()

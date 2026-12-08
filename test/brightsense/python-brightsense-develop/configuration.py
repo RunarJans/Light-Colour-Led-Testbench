@@ -1,7 +1,7 @@
 class Configuration:
     DEFAULT_CHANNEL = 0
     DEFAULT_SSID = 'IoT' #'BrightLinQ'
-    DEFAULT_SSID_PASSWORD = 'YO'  # niet op GitHub zetten #'brightlinq'
+    DEFAULT_SSID_PASSWORD = 'InternetOfThings'  # niet op GitHub zetten #'brightlinq'
 
     DEFAULT_MQTT_SERVER = '192.168.3.107' # 'brightlinq.local'
     DEFAULT_MQTT_USERNAME = ''
@@ -15,10 +15,10 @@ class Configuration:
     BOARD_SENSE_AS7341_1 = 'SENSE_AS7341_1' # multi-spectral sensor (rgb)
     BOARD_SENSE_TCS34725_1 = 'SENSE_TCS34725_1'# RGB (rgb)
 
-    BOARD_PROTOTYPE_SETUP_1 = 'FRANKEN_STEIN_1'
+    BOARD_PROTOTYPE_SETUP_1 = 'FRANKEN_STEIN_1' # PROTOTYPE SETUP: AS7341 + BH1750
 
     # SELECT ON WHICH TYPE OF BOARD THE SOFTWARE IS USED
-    BOARD_TYPE = BOARD_SENSE_AS7341_1
+    BOARD_TYPE = BOARD_PROTOTYPE_SETUP_1
 
     FRAMEWORK_VERSION = '0.0.1-beta'
 
@@ -217,6 +217,74 @@ class Configuration:
                 },
             ],
         }
+        
+        # PROTOTYPE SETUP: AS7341 + BH1750
+        self._prototype_setup_1 = {
+            'name': 'AS7341 + BH1750 Light Sensor Setup',
+            'type': self.BOARD_PROTOTYPE_SETUP_1,
+
+            'wlan': {
+                'ssid': self.DEFAULT_SSID,
+                'password': self.DEFAULT_SSID_PASSWORD
+            },
+
+            'mqtt': {
+                'server': self.DEFAULT_MQTT_SERVER,
+                'username': self.DEFAULT_MQTT_USERNAME,
+                'password': self.DEFAULT_MQTT_PASSWORD
+            },
+
+            'rgb_status_leds': {
+                'enabled': True,
+                'gpio_status_pin': 14,
+                'gpio_error_pin': 15,
+            },
+
+            'peripherals': [
+                {
+                    # AS7341 multispectral sensor
+                    'type': 'AS7341Sensor',
+                    'enabled': True,
+                    'channels': [0],
+
+                    'i2c': {
+                        'sda': 21,
+                        'scl': 22,
+                        'frequency': 100000,
+                        'bus': 0,
+                        'address': 0x39
+                    },
+
+                    'settings': {
+                        'atime': 29,
+                        'astep': 599,
+                        'gain_index': 7,
+                        'led_ma': 0
+                    }
+                },
+
+                {
+                    # BH1750 ambient light sensor
+                    'type': 'BH1750Sensor',
+                    'enabled': True,
+                    'channels': [1],
+
+                    'i2c': {
+                        'sda': 21,
+                        'scl': 22,
+                        'frequency': 100000,
+                        'bus': 0,
+                        'address': 0x23
+                    },
+
+                    'settings': {
+                        'measurement_mode': 'CONTINUOUS_HIGH_RES_MODE'
+                    }
+                },
+            ],
+        }
+
+        
 
 
 
@@ -232,6 +300,8 @@ class Configuration:
             return self._sense_as7341_1
         elif self.BOARD_TYPE == self.BOARD_SENSE_TCS34725_1:
             return self._sense_tcs34725_1
+        elif self.BOARD_TYPE == self.BOARD_PROTOTYPE_SETUP_1:
+            return self._prototype_setup_1
         else:
             print('Unknown board type: ' + self.BOARD_TYPE)
             raise Exception('Unknown board type: ' + self.BOARD_TYPE)
